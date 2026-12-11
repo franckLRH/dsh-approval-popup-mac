@@ -20,14 +20,19 @@ The bundle is plain JavaScript with no build step, so a git install needs no
 build permission:
 
 ```sh
-dsh plugin --profile <profile> add github:franckLRH/dsh-approval-popup-mac#v0.3.1
+dsh plugin --profile <profile> add -w github:franckLRH/dsh-approval-popup-mac#v0.3.1
 ```
+
+(`-w` is pnpm's workspace-root flag, which `dsh plugin` forwards: a profile is
+its own pnpm workspace root, so without it pnpm refuses with
+`ERR_PNPM_ADDING_TO_ROOT`. The **Plugins → Add plugin** dialog in the GUI passes
+it for you.)
 
 Or download `dsh-approval-popup-mac-0.3.1.tgz` from the release and install the
 file:
 
 ```sh
-dsh plugin --profile <profile> add ./dsh-approval-popup-mac-0.3.1.tgz
+dsh plugin --profile <profile> add -w ./dsh-approval-popup-mac-0.3.1.tgz
 ```
 
 In the Web GUI both forms are available under **Plugins → Add plugin**. Quit and
