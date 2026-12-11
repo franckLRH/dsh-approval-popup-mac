@@ -16,11 +16,23 @@ It mirrors the pending interaction DSH already publishes and answers through the
 
 ## Install
 
+The bundle is plain JavaScript with no build step, so a git install needs no
+build permission:
+
 ```sh
-dsh plugin --profile <profile> add dsh-approval-popup-mac
+dsh plugin --profile <profile> add github:franckLRH/dsh-approval-popup-mac#v0.3.1
 ```
 
-Or in the Web GUI: **Plugins → Add plugin**, paste `dsh-approval-popup-mac`. A page reload picks up the client module.
+Or download `dsh-approval-popup-mac-0.3.1.tgz` from the release and install the
+file:
+
+```sh
+dsh plugin --profile <profile> add ./dsh-approval-popup-mac-0.3.1.tgz
+```
+
+In the Web GUI both forms are available under **Plugins → Add plugin**. Quit and
+reopen DSH afterwards: a new bundle's client module is loaded at process start,
+not by a page reload.
 
 ## Use
 
