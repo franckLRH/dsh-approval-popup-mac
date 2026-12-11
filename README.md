@@ -41,6 +41,12 @@ Or in the Web GUI: **Plugins → Add plugin**, paste `dsh-approval-popup-mac`. A
 - Desktop or Web GUI. System notifications use the browser `Notification` API, which the DSH desktop window is allowed to use; a plain browser asks once.
 - Tested on macOS. Nothing here is macOS-only — notifications and the modal work in any Electron host — but macOS is what was verified.
 
+### Notification behaviour on macOS
+
+A notification stays on screen for as long as macOS says, not the bundle: with the **Banner** alert style it disappears after a few seconds, with **Alerts** it waits until you dismiss it. Set it in *System Settings → Notifications → DeepSeek Harness → alert style*. The in-page dialog itself never expires — it closes only when you answer it, choose **Decide later**, or the request goes away.
+
+Notifications are posted from the session-status subscription rather than from a React effect, so an occluded window (Chromium defers rendering for it) still gets them. If one cannot be posted — unsupported API, denied permission, a throwing constructor — the reason appears in the dialog instead of failing silently.
+
 ## What it does not do
 
 - **No "always allow".** DSH's approval seam only has one-shot grants; this bundle does not invent a persistent one.
