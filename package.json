@@ -1,6 +1,6 @@
 {
   "name": "dsh-approval-popup-mac",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Approval popups for DeepSeek Harness (DSH): quiet in the asking session, a modal with session jump elsewhere, and a macOS notification while DSH is in the background. 同会话不弹、别的会话弹窗可跳转、切到别的应用改发系统通知。",
   "license": "MIT",
   "type": "module",

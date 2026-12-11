@@ -77,6 +77,7 @@ window.__ModuleLoader__.load({
       failed: '没有提交成功，可以重试；这个请求可能已经在别处被回答。',
       notifyTitle: '需要审批：{toolName}',
       notifyUnknownSession: '另一个会话',
+      notifyProblem: '系统通知没能发出（{reason}），你在别的应用里时可能收不到提醒。',
       aria: '审批请求',
     }
 
@@ -99,6 +100,7 @@ window.__ModuleLoader__.load({
       failed: 'The answer was not submitted; retry, or it may already have been decided elsewhere.',
       notifyTitle: 'Approval needed: {toolName}',
       notifyUnknownSession: 'Another session',
+      notifyProblem: 'The system notification could not be shown ({reason}), so an approval may go unseen while you are in another app.',
       aria: 'Approval request',
     }
 
@@ -143,6 +145,8 @@ window.__ModuleLoader__.load({
   font-size:calc(var(--dsh-content-font-size,14px) - 3px)}
 .dsh-ap-queued{color:var(--dsw-alias-label-tertiary,#888)}
 .dsh-ap-error{color:var(--dsw-alias-state-error-primary,#c0392b);
+  font-size:calc(var(--dsh-content-font-size,14px) - 2px)}
+.dsh-ap-warn{color:var(--dsw-alias-state-warn-primary,#b26a00);
   font-size:calc(var(--dsh-content-font-size,14px) - 2px)}
 .dsh-ap-actions{display:flex;align-items:center;gap:8px;margin-top:4px}
 .dsh-ap-spacer{flex:1}
@@ -229,6 +233,100 @@ window.__ModuleLoader__.load({
       return rawReason === undefined || rawReason === null || rawReason === ''
         ? translate('fallbackReason')
         : String(rawReason)
+    }
+
+    /** Why the last background notification could not be shown, if it could not. */
+    let notificationProblem = null
+
+    /** Close every live system notification. */
+    function closeNotifications() {
+      for (const notification of liveNotifications.values()) {
+        try { notification.close() } catch (_error) { /* already closed */ }
+      }
+      liveNotifications.clear()
+    }
+
+    /**
+     * Collect every answerable pending approval, oldest request first.
+     * @param statuses - Session status snapshot, or absence before the source mounts.
+     * @returns pending approval entries with their Session ids.
+     */
+    function collectPending(statuses) {
+      const pending = []
+      if (statuses === undefined || statuses === null) return pending
+      for (const [sessionId, status] of statuses) {
+        const interaction = status === undefined || status === null ? undefined : status.pendingInteraction
+        if (interaction === undefined || interaction === null) continue
+        if (interaction.kind !== 'approval') continue
+        if (typeof interaction.answer !== 'function') continue
+        pending.push({ sessionId, approval: interaction })
+      }
+      pending.sort((left, right) => sequenceOf(left.approval.key) - sequenceOf(right.approval.key))
+      return pending
+    }
+
+    /**
+     * Keep system notifications in step with the live queue.
+     *
+     * Deliberately imperative: this runs from the status subscription in
+     * `apply`, not from a React effect, so a background or occluded window
+     * cannot defer it behind a paused render loop — and the focus test is read
+     * at call time, so no stale state can decide it.
+     * @param pending - every pending approval, oldest first.
+     * @param translate - namespace translator bound in `apply`.
+     * @param resolve - locale face resolver for requester copy.
+     * @param reveal - opens a Session by id.
+     * @param titleOf - Session title lookup.
+     */
+    function syncNotifications(pending, translate, resolve, reveal, titleOf) {
+      const live = new Set(pending.map(entry => entry.approval.key))
+      for (const [key, notification] of [...liveNotifications]) {
+        if (live.has(key)) continue
+        try { notification.close() } catch (_error) { /* already closed */ }
+        liveNotifications.delete(key)
+      }
+      if (windowFocused()) {
+        // Keep the last failure reason: the modal shows it once you are back,
+        // which is the only moment it is useful.
+        closeNotifications()
+        return
+      }
+      if (typeof Notification === 'undefined') {
+        notificationProblem = 'unsupported'
+        return
+      }
+      if (Notification.permission !== 'granted') {
+        notificationProblem = `permission=${Notification.permission}`
+        if (Notification.permission === 'default') {
+          try { void Notification.requestPermission() } catch (_error) { /* refused */ }
+        }
+        return
+      }
+      for (const entry of pending) {
+        const key = entry.approval.key
+        if (liveNotifications.has(key)) continue
+        const subject = titleOf(entry.sessionId) || translate('notifyUnknownSession')
+        const reason = reasonText(entry.approval.displayReason, entry.approval.reason, translate, resolve)
+        let notification
+        try {
+          notification = new Notification(translate('notifyTitle', { toolName: entry.approval.toolName }), {
+            body: `${reason}\n${subject}`.slice(0, NOTIFY_BODY_MAX),
+            tag: key,
+          })
+        } catch (error) {
+          notificationProblem = error && error.message ? String(error.message) : String(error)
+          continue
+        }
+        notification.onclick = () => {
+          try { notification.close() } catch (_error) { /* already closed */ }
+          liveNotifications.delete(key)
+          try { window.focus() } catch (_error) { /* focus is best-effort */ }
+          reveal(entry.sessionId)
+        }
+        notification.onclose = () => { liveNotifications.delete(key) }
+        liveNotifications.set(key, notification)
+        notificationProblem = null
+      }
     }
 
     /** Track window focus so the mirror can choose modal, notification, or silence. */
@@ -381,6 +479,10 @@ window.__ModuleLoader__.load({
             reasonText(approval.displayReason, approval.reason, t, resolveReason)),
           sessionLine === null ? null : h('p', { className: 'dsh-ap-meta' }, sessionLine),
           queue > 0 ? h('p', { className: 'dsh-ap-queued' }, t('queued', { count: queue })) : null,
+          notificationProblem === null
+            ? null
+            : h('p', { className: 'dsh-ap-warn', role: 'status' },
+              t('notifyProblem', { reason: notificationProblem })),
           failure === null
             ? null
             : h('p', {
@@ -435,79 +537,21 @@ window.__ModuleLoader__.load({
       const byId = useSessions(selectById)
       const focused = useWindowFocus()
 
-      const pending = []
-      if (statuses !== undefined && statuses !== null) {
-        for (const [sessionId, status] of statuses) {
-          const interaction = status === undefined || status === null ? undefined : status.pendingInteraction
-          if (interaction === undefined || interaction === null) continue
-          if (interaction.kind !== 'approval') continue
-          if (typeof interaction.answer !== 'function') continue
-          pending.push({ sessionId, approval: interaction })
-        }
-      }
-      pending.sort((left, right) => sequenceOf(left.approval.key) - sequenceOf(right.approval.key))
+      const pending = collectPending(statuses)
+
+      // Backstop for the imperative subscription in `apply`: the same idempotent
+      // sync, driven by the render that is happening anyway.
+      React.useEffect(() => {
+        syncNotifications(pending, t, resolveReason, onReveal, sessionId => {
+          const row = byId === undefined || byId === null ? undefined : byId[sessionId]
+          return row !== undefined && row !== null && typeof row.title === 'string' ? row.title : undefined
+        })
+      })
 
       const current = currentSessionId(byId)
       // The asking Session is the one on screen: its inline card is the right
       // surface, so stay silent here.
       const elsewhere = pending.filter(entry => entry.sessionId !== current)
-
-      // Keep system notifications in step with the live queue: one per request
-      // while the window is in the background, closed once it is not needed.
-      React.useEffect(() => {
-        const live = new Set(pending.map(entry => entry.approval.key))
-        for (const [key, notification] of [...liveNotifications]) {
-          if (live.has(key)) continue
-          try { notification.close() } catch (_error) { /* already closed */ }
-          liveNotifications.delete(key)
-        }
-        if (focused) {
-          for (const [key, notification] of [...liveNotifications]) {
-            try { notification.close() } catch (_error) { /* already closed */ }
-            liveNotifications.delete(key)
-          }
-          return
-        }
-        if (typeof Notification === 'undefined') return
-        if (Notification.permission === 'denied') return
-        if (Notification.permission === 'default') {
-          try { void Notification.requestPermission() } catch (_error) { /* refused */ }
-        }
-        for (const entry of pending) {
-          const key = entry.approval.key
-          if (liveNotifications.has(key)) continue
-          const row = byId === undefined || byId === null ? undefined : byId[entry.sessionId]
-          const subject = row !== undefined && row !== null && typeof row.title === 'string' && row.title !== ''
-            ? row.title
-            : t('notifyUnknownSession')
-          const reason = reasonText(entry.approval.displayReason, entry.approval.reason, t, resolveReason)
-          let notification
-          try {
-            notification = new Notification(t('notifyTitle', { toolName: entry.approval.toolName }), {
-              body: `${reason}\n${subject}`.slice(0, NOTIFY_BODY_MAX),
-              tag: key,
-            })
-          } catch (_error) {
-            continue
-          }
-          notification.onclick = () => {
-            try { notification.close() } catch (_error) { /* already closed */ }
-            liveNotifications.delete(key)
-            try { window.focus() } catch (_error) { /* focus is best-effort */ }
-            onReveal(entry.sessionId)
-          }
-          notification.onclose = () => { liveNotifications.delete(key) }
-          liveNotifications.set(key, notification)
-        }
-      })
-
-      // Drop every notification when this plugin unloads.
-      React.useEffect(() => () => {
-        for (const notification of liveNotifications.values()) {
-          try { notification.close() } catch (_error) { /* already closed */ }
-        }
-        liveNotifications.clear()
-      }, [])
 
       if (!focused) return null
       if (elsewhere.length === 0) return null
@@ -533,7 +577,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'locale'],
+      inject: ['slots', 'locale', 'sessions', 'uiSession'],
       apply(ctx) {
         /** Open the asking Session through the workspace navigator. */
         const onReveal = sessionId => {
@@ -546,6 +590,44 @@ window.__ModuleLoader__.load({
           () => ctx.locale.register(NS, { zh, en }),
           'approval-popup: dictionaries',
         )
+
+        // Background notifications run on the status subscription instead of a
+        // React effect: an occluded window throttles the render loop, and a
+        // deferred effect would miss the very moment the user is away. The
+        // focus test is read when the request arrives, never cached.
+        const statuses = ctx.uiSession === undefined ? undefined : ctx.uiSession.sessionStatus
+        if (statuses !== undefined && statuses !== null && typeof statuses.subscribe === 'function') {
+          ctx.effect(() => {
+            const translate = ctx.locale.bind(NS)
+            const sync = () => {
+              const byId = ctx.sessions.list.getSnapshot().byId
+              syncNotifications(
+                collectPending(statuses.getSnapshot()),
+                translate,
+                text => ctx.locale.resolveText(text),
+                onReveal,
+                sessionId => {
+                  const row = byId === undefined || byId === null ? undefined : byId[sessionId]
+                  return row !== undefined && row !== null && typeof row.title === 'string' ? row.title : undefined
+                },
+              )
+            }
+            const onFocusChange = () => { sync() }
+            const unsubscribe = statuses.subscribe(sync)
+            window.addEventListener('focus', onFocusChange)
+            window.addEventListener('blur', onFocusChange)
+            document.addEventListener('visibilitychange', onFocusChange)
+            sync()
+            return () => {
+              unsubscribe()
+              window.removeEventListener('focus', onFocusChange)
+              window.removeEventListener('blur', onFocusChange)
+              document.removeEventListener('visibilitychange', onFocusChange)
+              closeNotifications()
+            }
+          }, 'approval-popup: background notifications')
+        }
+
         ctx.slots.inject('shell.overlay', () => ctx.slots.register({
           name: 'shell.overlay',
           id: 'approval-popup',
