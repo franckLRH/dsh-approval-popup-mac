@@ -70,6 +70,21 @@ Notifications are posted from the session-status subscription rather than from a
 
 None. There are no settings, no config schema, and no credentials. Remove the bundle to go back to the inline card only.
 
+## Releasing
+
+```sh
+pnpm version patch --no-git-tag-version   # or edit package.json
+git commit -am "release: vX.Y.Z"
+git tag -a vX.Y.Z -m "vX.Y.Z"
+node scripts/update-index.mjs             # pins the index to this commit
+git commit -am "docs: index vX.Y.Z"
+git push origin main vX.Y.Z
+```
+
+Then publish a GitHub release with `pnpm pack`'s tarball. The index in
+`market/index.json` is what DSH's Discover tab reads; serve it over https
+(GitHub Pages, or the `raw.githubusercontent.com` URL).
+
 ## Security
 
 The bundle adds no Host code: it never executes commands, reads files, or talks to the network. It can only *present* an approval DSH already asked and answer it with allow-once or reject. Failing to answer never grants anything — DSH fails closed.
