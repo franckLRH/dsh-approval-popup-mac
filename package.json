@@ -1,0 +1,61 @@
+{
+  "name": "dsh-approval-popup-mac",
+  "version": "0.3.0",
+  "description": "Approval popups for DeepSeek Harness (DSH): quiet in the asking session, a modal with session jump elsewhere, and a macOS notification while DSH is in the background. 同会话不弹、别的会话弹窗可跳转、切到别的应用改发系统通知。",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "dsh": ">=0.2.2-rc.5 <0.3.0"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "approval",
+    "permission",
+    "sandbox",
+    "macos",
+    "notification"
+  ],
+  "author": {
+    "name": "franckLRH",
+    "url": "https://github.com/franckLRH"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/franckLRH/dsh-approval-popup-mac.git"
+  },
+  "bugs": {
+    "url": "https://github.com/franckLRH/dsh-approval-popup-mac/issues"
+  },
+  "homepage": "https://github.com/franckLRH/dsh-approval-popup-mac#readme",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-session"
+      ]
+    }
+  }
+}

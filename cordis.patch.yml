@@ -1,0 +1,6 @@
+# Approval popup bundle: no Host code. The Client module reads the pending
+# approval interaction published by ui-approval/ui-session and presents it as a
+# modal in the frame-wide `shell.overlay` seat.
+- insert:
+    - id: approval-popup
+      name: 'dsh-approval-popup-mac'

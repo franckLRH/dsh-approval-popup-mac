@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "审批弹窗",
+    "description": "同会话不弹窗；看别的会话时弹窗并支持一键跳到发起审批的会话；DSH 在后台时改发 macOS 系统通知，点通知回到那个会话。",
+    "detail": "docs/DETAIL.md"
+  }
+}
