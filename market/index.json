@@ -1,0 +1,40 @@
+{
+  "format": 1,
+  "title": {
+    "en": "franckLRH DSH plugins",
+    "zh": "franckLRH 的 DSH 插件"
+  },
+  "plugins": [
+    {
+      "name": "dsh-approval-popup-mac",
+      "title": {
+        "en": "Approval popup",
+        "zh": "审批弹窗"
+      },
+      "description": {
+        "en": "DSH approvals that only interrupt you when you cannot see them: quiet in the asking session, a dialog with session jump elsewhere, a system notification in the background.",
+        "zh": "只在你看不到时才打扰你的 DSH 审批：同会话不弹，看别的会话时弹窗并可一键跳转，切到别的应用改发系统通知。"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzNiAzNiIgd2lkdGg9IjM2IiBoZWlnaHQ9IjM2IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkFwcHJvdmFsIHBvcHVwIj4KICA8cGF0aCBkPSJNMTggNi41IDI4LjUgMTAuM1YxOGMwIDYuMS00LjIgMTAuMi0xMC41IDExLjhDMTEuNyAyOC4yIDcuNSAyNC4xIDcuNSAxOHYtNy43WiIgZmlsbD0iIzNhNjNjOCIvPgogIDxwYXRoIGQ9Im0xMy4yIDE3LjkgMy40IDMuNCA2LjQtNyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+Cjwvc3ZnPgo=",
+      "author": "franckLRH",
+      "homepage": "https://github.com/franckLRH/dsh-approval-popup-mac#readme",
+      "repository": {
+        "url": "https://github.com/franckLRH/dsh-approval-popup-mac"
+      },
+      "versions": [
+        {
+          "version": "0.3.1",
+          "publishTimestamp": 1796973303,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/franckLRH/dsh-approval-popup-mac",
+            "commit": "d5b5e3f0825864e3bd91d39617a5816ee4e700ac"
+          },
+          "engines": {
+            "dsh": ">=0.2.2-rc.5 <0.3.0"
+          }
+        }
+      ]
+    }
+  ]
+}
