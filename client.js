@@ -577,7 +577,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'locale', 'sessions', 'uiSession'],
+      inject: ['slots', 'locale', 'sessions', 'uiSession', 'uiSession.sessionStatus'],
       apply(ctx) {
         /** Open the asking Session through the workspace navigator. */
         const onReveal = sessionId => {
