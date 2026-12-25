@@ -33,6 +33,18 @@
           "engines": {
             "dsh": ">=0.2.2-rc.5 <0.3.0"
           }
+        },
+        {
+          "version": "0.3.2",
+          "publishTimestamp": 1798205134,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/franckLRH/dsh-approval-popup-mac",
+            "commit": "63aabde5eaff1eb838d0291f22ec43bd9b0a6808"
+          },
+          "engines": {
+            "dsh": ">=0.2.2-rc.5 <0.3.0"
+          }
         }
       ]
     }
