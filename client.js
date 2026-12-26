@@ -112,6 +112,15 @@ window.__ModuleLoader__.load({
     /** Live system notifications, one per approval request key. */
     const liveNotifications = new Map()
 
+    /**
+     * Request keys whose notification the user has already clicked or
+     * dismissed while the request is still pending. Clicking only opens the
+     * Session, so the request survives it: without this mark the sync that the
+     * reveal itself triggers posts the same notification again before the
+     * window has focus. Cleared once the window is focused.
+     */
+    const acknowledged = new Set()
+
     const CSS = `
 .dsh-ap-layer{position:fixed;inset:0;z-index:10000;box-sizing:border-box;
   display:flex;align-items:center;justify-content:center;padding:24px 16px;
@@ -240,10 +249,13 @@ window.__ModuleLoader__.load({
 
     /** Close every live system notification. */
     function closeNotifications() {
-      for (const notification of liveNotifications.values()) {
+      const notifications = [...liveNotifications.values()]
+      // Drop the records first: a `close` event fired by these calls is the
+      // plugin closing a notification, never the user dismissing one.
+      liveNotifications.clear()
+      for (const notification of notifications) {
         try { notification.close() } catch (_error) { /* already closed */ }
       }
-      liveNotifications.clear()
     }
 
     /**
@@ -272,6 +284,10 @@ window.__ModuleLoader__.load({
      * `apply`, not from a React effect, so a background or occluded window
      * cannot defer it behind a paused render loop — and the focus test is read
      * at call time, so no stale state can decide it.
+     *
+     * One notification per request key per absence: a key that is already
+     * live, or that the user has clicked or dismissed while it stays pending,
+     * is not posted again until the window has been focused.
      * @param pending - every pending approval, oldest first.
      * @param translate - namespace translator bound in `apply`.
      * @param resolve - locale face resolver for requester copy.
@@ -282,13 +298,19 @@ window.__ModuleLoader__.load({
       const live = new Set(pending.map(entry => entry.approval.key))
       for (const [key, notification] of [...liveNotifications]) {
         if (live.has(key)) continue
-        try { notification.close() } catch (_error) { /* already closed */ }
         liveNotifications.delete(key)
+        try { notification.close() } catch (_error) { /* already closed */ }
+      }
+      for (const key of [...acknowledged]) {
+        if (!live.has(key)) acknowledged.delete(key)
       }
       if (windowFocused()) {
         // Keep the last failure reason: the modal shows it once you are back,
         // which is the only moment it is useful.
         closeNotifications()
+        // Back in the window: a request still pending may be announced again
+        // the next time the user leaves.
+        acknowledged.clear()
         return
       }
       if (typeof Notification === 'undefined') {
@@ -304,7 +326,7 @@ window.__ModuleLoader__.load({
       }
       for (const entry of pending) {
         const key = entry.approval.key
-        if (liveNotifications.has(key)) continue
+        if (liveNotifications.has(key) || acknowledged.has(key)) continue
         const subject = titleOf(entry.sessionId) || translate('notifyUnknownSession')
         const reason = reasonText(entry.approval.displayReason, entry.approval.reason, translate, resolve)
         let notification
@@ -318,12 +340,22 @@ window.__ModuleLoader__.load({
           continue
         }
         notification.onclick = () => {
-          try { notification.close() } catch (_error) { /* already closed */ }
+          // The request stays pending, and `reveal` re-renders this seat before
+          // the window has focus: remember the click so that sync does not post
+          // the same notification a second time.
+          acknowledged.add(key)
           liveNotifications.delete(key)
+          try { notification.close() } catch (_error) { /* already closed */ }
           try { window.focus() } catch (_error) { /* focus is best-effort */ }
           reveal(entry.sessionId)
         }
-        notification.onclose = () => { liveNotifications.delete(key) }
+        // Only a close the user caused (a swipe, a cleared banner) is a
+        // dismissal; the plugin drops the record before closing one itself.
+        notification.onclose = () => {
+          if (liveNotifications.get(key) !== notification) return
+          liveNotifications.delete(key)
+          acknowledged.add(key)
+        }
         liveNotifications.set(key, notification)
         notificationProblem = null
       }
