@@ -20,7 +20,7 @@ The bundle is plain JavaScript with no build step, so a git install needs no
 build permission:
 
 ```sh
-dsh plugin --profile <profile> add -w github:franckLRH/dsh-approval-popup-mac#v0.3.3
+dsh plugin --profile <profile> add -w github:franckLRH/dsh-approval-popup-mac#v0.3.4
 ```
 
 (`-w` is pnpm's workspace-root flag, which `dsh plugin` forwards: a profile is
@@ -28,11 +28,11 @@ its own pnpm workspace root, so without it pnpm refuses with
 `ERR_PNPM_ADDING_TO_ROOT`. The **Plugins → Add plugin** dialog in the GUI passes
 it for you.)
 
-Or download `dsh-approval-popup-mac-0.3.3.tgz` from the release and install the
+Or download `dsh-approval-popup-mac-0.3.4.tgz` from the release and install the
 file:
 
 ```sh
-dsh plugin --profile <profile> add -w ./dsh-approval-popup-mac-0.3.3.tgz
+dsh plugin --profile <profile> add -w ./dsh-approval-popup-mac-0.3.4.tgz
 ```
 
 In the Web GUI both forms are available under **Plugins → Add plugin**. Quit and
@@ -54,7 +54,7 @@ not by a page reload.
 
 ## Requirements
 
-- DSH `>=0.2.2-rc.5 <0.3.0` (declared in `engines.dsh`; other versions are refused at install time).
+- DSH `>=0.4.0-rc.1 <0.5.0-0` (declared in `engines.dsh`; other versions are refused at install time).
 - Desktop or Web GUI. System notifications use the browser `Notification` API, which the DSH desktop window is allowed to use; a plain browser asks once.
 - Tested on macOS. Nothing here is macOS-only — notifications and the modal work in any Electron host — but macOS is what was verified.
 
